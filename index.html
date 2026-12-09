@@ -158,8 +158,20 @@ main{padding:8px max(2.5vw,16px) 48px;max-width:1280px}
 @media(max-width:760px){.toast{bottom:84px}.sec{padding:4px 16px 16px}.vh{padding:18px}}
 </style>
  <section id="view"></section>
+ <section class="card sy" id="sync">
+  <div class="syh"><span class="tile" style="background:var(--pt);color:var(--p)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></span><div><h3>סנכרון בין מכשירים</h3><p id="syTxt">כל סימון בטלפון יופיע גם במחשב, ולהפך. ההתקדמות נשמרת בקובץ פרטי (Gist) בחשבון ה-GitHub שלך.</p></div></div>
+  <div id="syOff" class="syb">
+   <label class="tok"><span>קוד גישה מ-GitHub (Token)</span><input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…" dir="ltr"></label>
+   <div class="bka"><button class="btn sm" id="syOn">חיבור וסנכרון</button><a class="btn ghost sm" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Likkutei%20Sichos%20sync" target="_blank" rel="noopener">יצירת קוד גישה ↗</a></div>
+  </div>
+  <div id="syOnBox" class="syb" hidden>
+   <div class="bka"><button class="btn sm" id="syNow">סנכרן עכשיו</button><button class="btn ghost sm" id="syQr">חיבור מכשיר נוסף</button><button class="btn ghost sm" id="syOut">ניתוק הסנכרון</button></div>
+   <div id="qrBox" hidden><div id="qr"></div><p>סרוק את הקוד במכשיר השני כדי לחבר אותו בלי להקליד. אל תשתף את הקוד הזה עם אף אחד — הוא מאפשר גישה לקבצי ה-Gist שלך.</p></div>
+  </div>
+ </section>
+<style>.sy{margin-top:26px;padding:20px 22px}.syh{display:flex;gap:14px;align-items:flex-start}.sy h3{font-size:18px}.sy p{margin:4px 0 0;color:var(--muted);font-size:15px;max-width:70ch}.syb{margin-top:14px;display:flex;flex-direction:column;gap:12px}.tok{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:var(--muted);max-width:460px}.tok input{height:46px;border:2px solid var(--border);border-radius:var(--rs);background:var(--surface);color:var(--text);font:16px ui-monospace,monospace;padding:0 14px;outline:none}.tok input:focus{border-color:var(--p)}#qrBox{display:flex;gap:16px;align-items:center;flex-wrap:wrap}#qr{background:#fff;padding:10px;border-radius:12px;line-height:0}.save.err i{background:var(--rd)}[hidden]{display:none!important}</style>
  <section class="card bk" id="backup">
-  <div><h3>גיבוי ושחזור</h3><p>ההתקדמות נשמרת במכשיר הזה. כדי להעביר אותה למכשיר אחר, או לשמור עותק ליתר ביטחון, הורד קובץ גיבוי ושחזר אותו במכשיר השני.</p></div>
+  <div><h3>גיבוי ושחזור</h3><p>שמירת עותק של ההתקדמות כקובץ, ליתר ביטחון. אפשר גם לשחזר מקובץ כזה בכל מכשיר.</p></div>
   <div class="bka"><button class="btn sm" id="exp">הורדת גיבוי</button><label class="btn ghost sm">שחזור מקובץ<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn ghost sm" id="inst" hidden>התקנה כאפליקציה</button></div>
  </section>
 <style>.bk{margin-top:26px;padding:20px 22px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.bk h3{font-size:18px}.bk p{margin:4px 0 0;color:var(--muted);font-size:15px;max-width:60ch}.bka{display:flex;gap:8px;flex-wrap:wrap}</style>
@@ -248,8 +260,10 @@ function goNext(){const nx=findNext();if(!nx){toast('כל הכרכים הושל�
   filter='all';document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==='all'));openVol(nx.vi);
   setTimeout(()=>{const b=document.querySelector(`.it[data-s="0"][data-i="${nx.ii}"]`);if(b){b.scrollIntoView({block:'center',behavior:'smooth'});b.focus({preventScroll:true});b.classList.add('pulse')}},300)}
 
-function save(){try{localStorage.setItem('ls-track',JSON.stringify(state.map(s=>[...s])))}catch(e){setSave('השמירה נכשלה',false)}}
-function setSave(t,ok){$('saveTxt').textContent=t;$('save').classList.toggle('ok',!!ok)}
+let stamps=new Array(DATA.length).fill(0);
+function store(){try{localStorage.setItem('ls-track',JSON.stringify(state.map(s=>[...s])));localStorage.setItem('ls-stamps',JSON.stringify(stamps))}catch(e){setSave('השמירה נכשלה',false)}}
+function save(vi){const now=Date.now();if(vi==null)stamps=stamps.map(()=>now);else stamps[vi]=now;store();if(typeof syncSoon==='function')syncSoon()}
+function setSave(t,ok,err){$('saveTxt').textContent=t;$('save').classList.toggle('ok',!!ok);$('save').classList.toggle('err',!!err)}
 function toast(t,undoFn){$('toastTxt').textContent=t;lastUndo=undoFn||null;$('undo').style.display=undoFn?'':'none';$('toast').classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>$('toast').classList.remove('on'),4500)}
 function setItems(list,val){
   if(!ready){toast('רגע, עדיין טוען את ההתקדמות…');return}
@@ -278,11 +292,59 @@ if(view==='home'){const p=DATA.findIndex((_,vi)=>{const c=counts(vi,true);return
 draw();
 
 try{const s=JSON.parse(localStorage.getItem('ls-track')||'null');if(Array.isArray(s)&&s.length===DATA.length)state=s.map(a=>new Set(a.map(String)))}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('ls-stamps')||'null');if(Array.isArray(s)&&s.length===DATA.length)stamps=s.map(Number)}catch(e){}
 ready=true;mode='local';setSave('נשמר במכשיר',true);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 draw();
 $('exp').onclick=()=>{const blob=new Blob([JSON.stringify({app:'likkutei-sichos',v:1,at:new Date().toISOString(),state:state.map(s=>[...s])})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);const d=new Date();a.download=`likkutei-sichos-backup-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('קובץ הגיבוי הורד')};
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!Array.isArray(j.state)||j.state.length!==DATA.length)throw 0;const old=state.map(s=>new Set(s));state=j.state.map(a=>new Set(a.map(String)));save();draw();toast('ההתקדמות שוחזרה',()=>{state=old;save();draw()})}catch(err){toast('הקובץ לא תקין')}e.target.value=''};
+// ---- sync via a private GitHub Gist ----
+const FILE='likkutei-sichos-progress.json';
+const SY={token:'',gist:'',busy:false,again:false,timer:0,last:0};
+try{const g=JSON.parse(localStorage.getItem('ls-gh')||'null');if(g){SY.token=g.token||'';SY.gist=g.gist||''}}catch(e){}
+const keepSY=()=>{try{localStorage.setItem('ls-gh',JSON.stringify({token:SY.token,gist:SY.gist}))}catch(e){}};
+const hm=/^#connect=([A-Za-z0-9_]+)$/.exec(location.hash);
+if(hm){SY.token=hm[1];SY.gist='';keepSY();try{history.replaceState(null,'','#home')}catch(e){}}
+async function gh(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}});
+  if(r.status===401||r.status===403){const e=new Error('auth');e.auth=true;throw e}if(!r.ok)throw new Error('http '+r.status);return r.status===204?null:r.json()}
+const payload=()=>JSON.stringify({app:'likkutei-sichos',v:2,vols:state.map((s,i)=>({t:stamps[i]||0,d:[...s]}))});
+async function ensureGist(){
+  if(SY.gist)return SY.gist;
+  for(let page=1;page<=5;page++){const l=await gh('/gists?per_page=100&page='+page);const f=l.find(g=>g.files&&g.files[FILE]);if(f){SY.gist=f.id;keepSY();return f.id}if(l.length<100)break}
+  const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Likkutei Sichos progress (private sync file)',public:false,files:{[FILE]:{content:payload()}}})});
+  SY.gist=g.id;keepSY();return g.id}
+async function pull(){const g=await gh('/gists/'+SY.gist);const f=g.files&&g.files[FILE];if(!f)return null;
+  let c=f.content;if(f.truncated){c=await (await fetch(f.raw_url,{cache:'no-store'})).text()}try{return JSON.parse(c)}catch(e){return null}}
+function merge(rem){let pushNeeded=!rem,changed=false;
+  if(rem&&Array.isArray(rem.vols))DATA.forEach((_,i)=>{const r=rem.vols[i];const rt=r&&+r.t||0,lt=stamps[i]||0;
+    if(r&&rt>lt&&Array.isArray(r.d)){state[i]=new Set(r.d.map(String));stamps[i]=rt;changed=true}else if(lt>rt)pushNeeded=true});
+  else pushNeeded=true;
+  if(changed){store();draw()}return pushNeeded}
+async function sync(){
+  if(!SY.token||!navigator.onLine){syncUI();return}
+  if(SY.busy){SY.again=true;return}SY.busy=true;setSave('מסנכרן…',false);
+  try{await ensureGist();let rem;try{rem=await pull()}catch(e){if(/404/.test(e.message)){SY.gist='';keepSY();await ensureGist();rem=await pull()}else throw e}
+    if(merge(rem))await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files:{[FILE]:{content:payload()}}})});
+    SY.last=Date.now();SY.err='';}
+  catch(e){SY.err=e.auth?'auth':'net'}
+  SY.busy=false;syncUI();if(SY.again){SY.again=false;sync()}}
+function syncSoon(){if(!SY.token)return;clearTimeout(SY.timer);setSave('ממתין לסנכרון…',false);SY.timer=setTimeout(sync,1200)}
+function syncUI(){const on=!!SY.token;$('syOff').hidden=on;$('syOnBox').hidden=!on;
+  if(!on){setSave('נשמר במכשיר בלבד',true);$('syTxt').textContent='כל סימון בטלפון יופיע גם במחשב, ולהפך. ההתקדמות נשמרת בקובץ פרטי (Gist) בחשבון ה-GitHub שלך.';return}
+  const tm=SY.last?new Date(SY.last).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):'';
+  if(SY.err==='auth'){setSave('שגיאת סנכרון',false,true);$('syTxt').textContent='קוד הגישה לא תקין או שפג תוקפו. נתק את הסנכרון וחבר מחדש עם קוד חדש.'}
+  else if(!navigator.onLine||SY.err==='net'){setSave('אין חיבור — יסונכרן כשיחזור',false);$('syTxt').textContent='אין כרגע חיבור לאינטרנט. הסימונים נשמרים במכשיר ויסונכרנו אוטומטית כשהחיבור יחזור.'}
+  else{setSave(tm?'מסונכרן · '+tm:'מסונכרן',true);$('syTxt').textContent='הסנכרון פעיל. כל סימון נשמר גם בחשבון ה-GitHub שלך ומתעדכן בשאר המכשירים שחיברת.'}}
+$('syOn').onclick=()=>{const v=$('tok').value.trim();if(!/^[A-Za-z0-9_]{20,}$/.test(v)){toast('הקוד לא נראה תקין — העתק אותו שוב מ-GitHub');return}SY.token=v;SY.gist='';keepSY();$('tok').value='';syncUI();sync().then(()=>{if(!SY.err)toast('הסנכרון הופעל ✓')})};
+$('syNow').onclick=()=>sync();
+$('syOut').onclick=()=>{SY.token='';SY.gist='';SY.err='';try{localStorage.removeItem('ls-gh')}catch(e){}$('qrBox').hidden=true;$('qr').innerHTML='';syncUI();toast('הסנכרון נותק במכשיר הזה. ההתקדמות נשארת שמורה בו.')};
+$('syQr').onclick=()=>{const box=$('qrBox');if(!box.hidden){box.hidden=true;return}box.hidden=false;const url=location.origin+location.pathname+'#connect='+SY.token;
+  const make=()=>{$('qr').innerHTML='';new QRCode($('qr'),{text:url,width:180,height:180,correctLevel:QRCode.CorrectLevel.M})};
+  if(window.QRCode)make();else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=make;s.onerror=()=>{$('qr').textContent='לא ניתן לטעון את הקוד כרגע'};document.head.appendChild(s)}};
+window.addEventListener('online',()=>sync());window.addEventListener('offline',syncUI);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+setInterval(()=>{if(document.visibilityState==='visible')sync()},45000);
+syncUI();sync();
 let deferred=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('inst').hidden=false});
 $('inst').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('inst').hidden=true};
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
