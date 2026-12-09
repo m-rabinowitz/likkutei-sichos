@@ -170,6 +170,7 @@ main{padding:8px max(2.5vw,16px) 48px;max-width:1280px}
 .pvb{flex:1;position:relative;background:light-dark(#e3e9e0,#0a1610)}
 .pvb iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 .pvmsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted);font-weight:600}
+.nmsg{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:420px;background:var(--surface);border:2px solid var(--border);border-radius:var(--r);padding:26px 22px;box-shadow:var(--sh)}.nmsg b{font-size:22px;color:var(--text)}.nmsg span{color:var(--muted)}.nmsg .btn{margin-top:6px}
 .it.pulse{animation:pl .6s}
 @keyframes pl{0%{box-shadow:0 0 0 0 rgba(47,122,82,.5)}100%{box-shadow:0 0 0 12px transparent}}
 .empty{color:var(--muted);padding:18px 0;font-weight:600}
@@ -262,8 +263,8 @@ const fUrl=id=>'https://drive.google.com/drive/folders/'+id;
 const NOTES_URL='https://script.google.com/macros/s/AKfycbyLBaq0pGh54Ot3svJhBeLZRVucQsAgsoisl0aKo3mGixbrg1jWER5P4aEeVdgmgkPp/exec';
 const NTSI='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M13 3v5h5v3"/><path d="M18.4 13.6a1.9 1.9 0 0 1 2.7 2.7L16 21.4l-3.5.9.9-3.5z"/></svg>';
 const notesUrl=id=>NOTES_URL+(NOTES_URL.includes('?')?'&':'?')+'f='+encodeURIComponent(id);
-function notesBtn(id,name){return NOTES_URL&&id?`<a class="nts" href="${esc(notesUrl(id))}" target="_blank" rel="noopener" title="שיחה עם הערות" aria-label="${esc('שיחה עם הערות: '+name)}">${NTSI}</a>`:''}
-function folderBtn(vi,si,ii,name){const id=FOLD&&FOLD.items&&FOLD.items[vi+'|'+si+'.'+ii];return id?`<a class="fld" href="${fUrl(esc(id))}" target="_blank" rel="noopener" title="התיקייה של השיחה ב-Drive" aria-label="${esc('התיקייה של '+name+' ב-Drive')}">${FLDI}</a>${notesBtn(id,name)}`:''}
+function notesBtn(id,name,vi,si,ii){return NOTES_URL&&id?`<button class="nts" data-v="${vi}" data-s="${si}" data-i="${ii}" title="שיחה עם הערות" aria-label="${esc('שיחה עם הערות: '+name)}">${NTSI}</button>`:''}
+function folderBtn(vi,si,ii,name){const id=FOLD&&FOLD.items&&FOLD.items[vi+'|'+si+'.'+ii];return id?`<a class="fld" href="${fUrl(esc(id))}" target="_blank" rel="noopener" title="התיקייה של השיחה ב-Drive" aria-label="${esc('התיקייה של '+name+' ב-Drive')}">${FLDI}</a>${notesBtn(id,name,vi,si,ii)}`:''}
 function volFolder(vi){const id=FOLD&&FOLD.vols&&FOLD.vols[vi];return id?`<a class="btn ghost sm" href="${fUrl(esc(id))}" target="_blank" rel="noopener">${FLDI} תיקיית הכרך</a>`:''}
 fetch('folders.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.items){FOLD=j;if($('rootLink')){$('rootLink').href=fUrl(j.root);$('rootLink').hidden=false}draw()}}).catch(()=>{});
 const pass=on=>filter==='all'||(filter==='done'?on:!on);
@@ -321,6 +322,7 @@ function setItems(list,val){
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){const t=g.dataset.go;if(t==='home')goHome();else if(t==='vol')openVol(cur);else if(t==='next')goNext();else{$('q').focus();scrollTo({top:0,behavior:'smooth'})}return}
   const vc=e.target.closest('.vc');if(vc){openVol(+vc.dataset.v);return}
+  const nb=e.target.closest('.nts');if(nb){openNotes(+nb.dataset.v,+nb.dataset.s,+nb.dataset.i);return}
   const pd=e.target.closest('.pdf');if(pd){openPdf(+pd.dataset.v,+pd.dataset.s,+pd.dataset.i);return}
   const it=e.target.closest('.it');if(it&&!VIEW){const vi=+it.dataset.v,si=+it.dataset.s,ii=+it.dataset.i,on=state[vi].has(key(si,ii));setItems([[vi,si,ii]],!on);
     const n=document.querySelector(`.it[data-v="${vi}"][data-s="${si}"][data-i="${ii}"]`);if(n&&!on)n.classList.add('pulse');return}
@@ -340,19 +342,40 @@ function openPdf(vi,si,ii){
   $('pvName').textContent=sec.items[ii][0];
   $('pvSub').textContent=DATA[vi].name+(L[1]?` · עמוד ${L[1]}`:'')+(sec.title&&!(si===0)?' · '+sec.title:'');
   $('pvOut').href='https://drive.google.com/file/d/'+L[0]+'/view';
-  {const fid=FOLD&&FOLD.items&&FOLD.items[vi+'|'+si+'.'+ii];$('pvFld').hidden=!fid;if(fid)$('pvFld').href=fUrl(fid);$('pvNts').hidden=!(fid&&NOTES_URL);if(fid&&NOTES_URL)$('pvNts').href=notesUrl(fid)}
+  {const fid=FOLD&&FOLD.items&&FOLD.items[vi+'|'+si+'.'+ii];$('pvFld').hidden=!fid;if(fid)$('pvFld').href=fUrl(fid);$('pvFld').hidden=!fid||VIEW;$('pvNts').hidden=!(fid&&NOTES_URL);if(fid&&NOTES_URL)$('pvNts').href=notesUrl(fid)}
+  $('pvOut').hidden=false;$('pvMark').hidden=false;
   pvMarkUI();
   const f=$('pvF');$('pvMsg').textContent=navigator.onLine?'טוען את השיחה…':'אין חיבור לאינטרנט — כדי לפתוח את קובץ השיחה צריך חיבור.';
   f.style.visibility='hidden';f.onload=()=>{f.style.visibility='visible'};
   f.src=navigator.onLine?'https://drive.google.com/file/d/'+L[0]+'/preview':'about:blank';
-  $('pv').hidden=false;document.body.style.overflow='hidden';
-  try{history.pushState({pv:1},'')}catch(e){}
-  $('pvX').focus();
+  showPv();
+}
+function showPv(){if($('pv').hidden){$('pv').hidden=false;document.body.style.overflow='hidden';try{history.pushState({pv:1},'')}catch(e){}}$('pvX').focus()}
+function pvNote(title,text,link,linkText){const m=$('pvMsg');m.innerHTML=`<div class="nmsg"><b>${esc(title)}</b>${text?`<span>${esc(text)}</span>`:''}${link?`<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${esc(linkText)}</a>`:''}</div>`}
+async function openNotes(vi,si,ii){
+  const fid=FOLD&&FOLD.items&&FOLD.items[vi+'|'+si+'.'+ii];if(!fid||!NOTES_URL)return;
+  const name=DATA[vi].sections[si].items[ii][0];PV={vi,si,ii};
+  $('pvName').textContent=name+' — שיחה עם הערות';$('pvSub').textContent=DATA[vi].name;
+  $('pvOut').hidden=true;$('pvNts').hidden=true;$('pvFld').hidden=VIEW;$('pvFld').href=fUrl(fid);$('pvMark').hidden=VIEW;pvMarkUI();
+  const f=$('pvF');f.style.visibility='hidden';f.onload=null;f.src='about:blank';
+  pvNote('מחפש שיחה עם הערות…');showPv();
+  const page=notesUrl(fid)+(VIEW?'':'&o=1');
+  if(!navigator.onLine){pvNote('אין חיבור לאינטרנט','כדי לפתוח את השיחה עם ההערות צריך חיבור.');return}
+  let r=null;
+  try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),20000);
+    const res=await fetch(notesUrl(fid)+'&json=1',{signal:ac.signal});clearTimeout(tm);r=await res.json()}catch(e){r=null}
+  if(!PV||PV.vi!==vi||PV.si!==si||PV.ii!==ii||$('pv').hidden)return;
+  if(!r){pvNote('לא הצלחתי לבדוק כרגע','אפשר לנסות לפתוח את הבדיקה בדף נפרד.',page,'פתיחה בדף נפרד ↗');return}
+  if(r.found&&r.id){pvNote('טוען את השיחה עם ההערות…');$('pvOut').href='https://drive.google.com/file/d/'+r.id+'/view';$('pvOut').hidden=false;
+    f.onload=()=>{f.style.visibility='visible'};f.src='https://drive.google.com/file/d/'+r.id+'/preview';return}
+  if(r.ok){pvNote('העבודה לא הושלמה עדיין','לא נמצא קובץ של שיחה עם הערות.',VIEW?'':fUrl(fid),'פתיחת התיקייה להעלאת הקובץ ↗');return}
+  pvNote('הקובץ לא נמצא','התיקייה של השיחה לא נמצאה.');
 }
 function closePdf(fromPop){if($('pv').hidden)return;$('pv').hidden=true;$('pvF').src='about:blank';document.body.style.overflow='';
   const back=PV;PV=null;if(!fromPop&&history.state&&history.state.pv){try{history.back()}catch(e){}}
   if(back){const b=document.querySelector(`.pdf[data-v="${back.vi}"][data-s="${back.si}"][data-i="${back.ii}"]`);if(b)b.focus({preventScroll:true})}}
 $('pvX').onclick=()=>closePdf();
+$('pvNts').onclick=e=>{if(!PV)return;e.preventDefault();openNotes(PV.vi,PV.si,PV.ii)};
 $('pvMark').onclick=()=>{if(!PV)return;const on=state[PV.vi].has(key(PV.si,PV.ii));setItems([[PV.vi,PV.si,PV.ii]],!on);pvMarkUI();if(!on)toast('סומן כנלמד ✓')};
 window.addEventListener('popstate',()=>{if(!$('pv').hidden)closePdf(true)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pv').hidden){closePdf();return}if(!$('pv').hidden)return;if(e.target.tagName==='INPUT'||view!=='vol')return;if(e.key==='ArrowLeft')openVol(cur+1);if(e.key==='ArrowRight')openVol(cur-1)});

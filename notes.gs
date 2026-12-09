@@ -1,47 +1,69 @@
 // בדיקת "שיחה עם הערות" בתיקיית שיחה
-// האפליקציה פותחת: כתובת-הפריסה?f=מזהה-התיקייה
+// האפליקציה פונה: כתובת-הפריסה?f=מזהה-התיקייה&json=1
+// פועל רק על תיקיות שנמצאות בתוך "אפליקציית לקוטי שיחות שלי".
+// כשנמצא קובץ, הקובץ הזה בלבד משותף לצפייה למי שיש לו קישור, כדי שאפשר יהיה לפתוח אותו מהאפליקציה.
 
 var NOTES_NAME = 'שיחה עם הערות';
+var ROOT_ID = '1_yVestrBwMjtAMU49i9JuAKOUnugAaNz';
 var APP_URL = 'https://m-rabinowitz.github.io/likkutei-sichos/';
 
 function doGet(e) {
-  var f = '';
-  if (e && e.parameter && e.parameter.f) {
-    f = String(e.parameter.f).replace(/[^A-Za-z0-9_-]/g, '');
+  var p = (e && e.parameter) || {};
+  var f = String(p.f || '').replace(/[^A-Za-z0-9_-]/g, '');
+  var r = findNotes_(f);
+  if (p.json) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: r.ok, found: !!r.id, id: r.id, name: r.name }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
-  var result = findNotes_(f);
-  var html = HtmlService.createHtmlOutput(buildPage_(result, f));
+  var html = HtmlService.createHtmlOutput(buildPage_(r, f, !!p.o));
   html.setTitle('שיחה עם הערות');
   html.addMetaTag('viewport', 'width=device-width, initial-scale=1');
   return html;
 }
 
-function findNotes_(folderId) {
-  if (!folderId) return { ok: false, name: '', url: '' };
-  var folder;
-  try {
-    folder = DriveApp.getFolderById(folderId);
-  } catch (err) {
-    return { ok: false, name: '', url: '' };
+function insideRoot_(folder) {
+  var level = [folder];
+  for (var depth = 0; depth < 5; depth++) {
+    var next = [];
+    for (var i = 0; i < level.length; i++) {
+      if (level[i].getId() === ROOT_ID) return true;
+      var ps = level[i].getParents();
+      while (ps.hasNext()) next.push(ps.next());
+    }
+    if (!next.length) return false;
+    level = next;
   }
+  return false;
+}
+
+function findNotes_(folderId) {
+  var none = { ok: false, name: '', id: '' };
+  if (!folderId) return none;
+  var folder;
+  try { folder = DriveApp.getFolderById(folderId); } catch (err) { return none; }
+  if (!insideRoot_(folder)) return none;
   var name = folder.getName().replace(/^\d+\s*/, '');
   var files = folder.getFiles();
   while (files.hasNext()) {
     var file = files.next();
     if (file.isTrashed()) continue;
-    var isPdf = file.getMimeType() === 'application/pdf';
-    if (isPdf && file.getName().indexOf(NOTES_NAME) !== -1) {
-      return { ok: true, name: name, url: file.getUrl() };
+    if (file.getMimeType() === 'application/pdf' && file.getName().indexOf(NOTES_NAME) !== -1) {
+      try {
+        if (file.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) {
+          file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        }
+      } catch (err) {}
+      return { ok: true, name: name, id: file.getId() };
     }
   }
-  return { ok: true, name: name, url: '' };
+  return { ok: true, name: name, id: '' };
 }
 
 function esc_(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function buildPage_(r, folderId) {
+function buildPage_(r, folderId, owner) {
   var css = '<style>' +
     'body{margin:0;font:17px/1.55 Arial,sans-serif;background:#eef2ec;color:#10241a;padding:24px 16px}' +
     '.c{background:#fbfcf9;border:2px solid #d5e0d2;border-radius:20px;padding:26px 22px;max-width:440px;margin:30px auto;text-align:center}' +
@@ -50,33 +72,29 @@ function buildPage_(r, folderId) {
     'a.p{background:#1f4d36;color:#fff}a.g{color:#1f4d36;background:#fff}' +
     '</style>';
   var body;
-  if (r.url) {
-    body = '<h1>פותח את השיחה עם ההערות…</h1>' +
-      '<p>' + esc_(r.name) + '</p>' +
-      '<a class="b p" href="' + esc_(r.url) + '" target="_top">פתיחת הקובץ</a>' +
-      '<script>setTimeout(function(){try{window.top.location.href=' + JSON.stringify(r.url) + ';}catch(e){}},200);</script>';
+  if (r.id) {
+    var url = 'https://drive.google.com/file/d/' + r.id + '/view';
+    body = '<h1>פותח את השיחה עם ההערות…</h1><p>' + esc_(r.name) + '</p>' +
+      '<a class="b p" href="' + url + '" target="_top">פתיחת הקובץ</a>' +
+      '<script>setTimeout(function(){try{window.top.location.href=' + JSON.stringify(url) + ';}catch(e){}},200);</script>';
   } else if (!r.ok) {
-    body = '<h1>התיקייה לא נמצאה</h1>' +
-      '<p>ייתכן שהיא נמחקה או הועברה.</p>' +
+    body = '<h1>הקובץ לא נמצא</h1><p>התיקייה לא קיימת או שאינה חלק מהאפליקציה.</p>' +
       '<a class="b g" href="' + APP_URL + '" target="_top">חזרה לאפליקציה</a>';
   } else {
-    body = '<h1>העבודה לא הושלמה עדיין</h1>' +
-      '<p>לא נמצא קובץ של שיחה עם הערות<br><b>' + esc_(r.name) + '</b></p>' +
-      '<a class="b p" href="https://drive.google.com/drive/folders/' + folderId + '" target="_top">פתיחת התיקייה להעלאת הקובץ</a>' +
+    body = '<h1>העבודה לא הושלמה עדיין</h1><p>לא נמצא קובץ של שיחה עם הערות<br><b>' + esc_(r.name) + '</b></p>' +
+      (owner ? '<a class="b p" href="https://drive.google.com/drive/folders/' + folderId + '" target="_top">פתיחת התיקייה להעלאת הקובץ</a>' : '') +
       '<a class="b g" href="' + APP_URL + '" target="_top">חזרה לאפליקציה</a>';
   }
   return '<div dir="rtl">' + css + '<div class="c">' + body + '</div></div>';
 }
 
-// לבדיקה מתוך העורך: בחר testNotes ולחץ "הפעלה", והתוצאה תופיע ביומן הביצוע
+// לבדיקה מתוך העורך: בחר testNotes ולחץ "הפעלה"
 function testNotes() {
-  var it = DriveApp.getFoldersByName('אפליקציית לקוטי שיחות שלי');
-  if (!it.hasNext()) { Logger.log('לא נמצאה התיקייה הראשית'); return; }
-  var vol = it.next().getFolders();
+  var vol = DriveApp.getFolderById(ROOT_ID).getFolders();
   if (!vol.hasNext()) { Logger.log('אין תיקיות כרכים'); return; }
   var sub = vol.next().getFolders();
   if (!sub.hasNext()) { Logger.log('אין תיקיות שיחה'); return; }
   var s = sub.next();
   var r = findNotes_(s.getId());
-  Logger.log('תיקייה: ' + r.name + ' | נמצא קובץ: ' + (r.url ? 'כן — ' + r.url : 'לא'));
+  Logger.log('תיקייה: ' + r.name + ' | בתוך האפליקציה: ' + r.ok + ' | נמצא קובץ: ' + (r.id ? 'כן' : 'לא'));
 }
