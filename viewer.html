@@ -287,9 +287,9 @@ try{const c=JSON.parse(localStorage.getItem('ls-notes')||'null');if(c&&c.notes)N
 async function loadNotes(force){
   if(!NOTES_URL||!navigator.onLine)return;if(!force&&Date.now()-NOTES_AT<60000)return;NOTES_AT=Date.now();
   try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),45000);
-    const r=await (await fetch(NOTES_URL+(NOTES_URL.includes('?')?'&':'?')+'list=1',{signal:ac.signal})).json();clearTimeout(tm);
+    const txt=await (await fetch(NOTES_URL+(NOTES_URL.includes('?')?'&':'?')+'list=1',{signal:ac.signal})).text();clearTimeout(tm);let r;try{r=JSON.parse(txt)}catch(x){NOTES_ERR='old';if(filter==='notes')draw();return}
     if(r&&r.notes){NOTES=r.notes;NOTES_ERR=false;try{localStorage.setItem('ls-notes',JSON.stringify({notes:NOTES,at:Date.now()}))}catch(e){}draw()}else throw 0}
-  catch(e){NOTES_ERR=true;if(filter==='notes')draw()}}
+  catch(e){NOTES_ERR='net';if(filter==='notes')draw()}}
 const notesUrl=id=>NOTES_URL+(NOTES_URL.includes('?')?'&':'?')+'f='+encodeURIComponent(id);
 function notesBtn(id,name,vi,si,ii){return NOTES_URL&&id?`<button class="nts${NOTES&&NOTES[id]?' has':''}" data-v="${vi}" data-s="${si}" data-i="${ii}" title="שיחה עם הערות" aria-label="${esc('שיחה עם הערות: '+name)}">${NTSI}</button>`:''}
 function folderBtn(vi,si,ii,name){const id=FOLD&&FOLD.items&&FOLD.items[vi+'|'+si+'.'+ii];return id?`<a class="fld" href="${fUrl(esc(id))}" target="_blank" rel="noopener" title="התיקייה של השיחה ב-Drive" aria-label="${esc('התיקייה של '+name+' ב-Drive')}">${FLDI}</a>${notesBtn(id,name,vi,si,ii)}`:''}
@@ -300,7 +300,7 @@ const fidOf=(vi,si,ii)=>FOLD&&FOLD.items&&FOLD.items[vi+'|'+si+'.'+ii];
 const hasNotes=(vi,si,ii)=>{const f=fidOf(vi,si,ii);return !!(NOTES&&f&&NOTES[f])};
 const passItem=(vi,si,ii)=>filter==='notes'?hasNotes(vi,si,ii):pass(state[vi].has(key(si,ii)));
 const volNotes=vi=>DATA[vi].sections.reduce((n,sec,si)=>n+sec.items.filter((_,ii)=>hasNotes(vi,si,ii)).length,0);
-function notesWait(){return filter==='notes'&&!NOTES?`<div class="empty">${NOTES_ERR?'לא הצלחתי לטעון את רשימת השיחות עם ההערות. בדוק את החיבור ונסה שוב.':'טוען את רשימת השיחות עם ההערות…'}</div>`:''}
+function notesWait(){return filter==='notes'&&!NOTES?`<div class="empty">${NOTES_ERR==='old'?'הסקריפט ב-Google עדיין לא עודכן לגרסה שתומכת בסינון. צריך לפרוס גרסה חדשה של notes.gs.':NOTES_ERR?'לא הצלחתי לטעון את רשימת השיחות עם ההערות. בדוק את החיבור ונסה שוב.':'טוען את רשימת השיחות עם ההערות…'}</div>`:''}
 
 function drawVol(){
   const v=DATA[cur],c=counts(cur,true),a=counts(cur,false);
