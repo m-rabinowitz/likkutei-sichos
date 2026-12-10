@@ -67,7 +67,7 @@ a{color:var(--p)}
 <div class="app">
 <header class="topbar">
  <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="חיפוש שיחה בכל הכרכים… למשל: וישלח, חנוכה" autocomplete="off" aria-label="חיפוש שיחה"></label>
- <div class="pills" role="group" aria-label="סינון"><button data-f="all" aria-pressed="true">הכול</button><button data-f="todo" aria-pressed="false">לא נלמדו</button><button data-f="done" aria-pressed="false">נלמדו</button></div>
+ <div class="pills" role="group" aria-label="סינון"><button data-f="all" aria-pressed="true">הכול</button><button data-f="todo" aria-pressed="false">לא נלמדו</button><button data-f="done" aria-pressed="false">נלמדו</button><button data-f="notes" aria-pressed="false">עם הערות</button></div>
  <div class="save" id="save"><i></i><span id="saveTxt">טוען…</span></div>
 </header>
 
@@ -156,6 +156,7 @@ main{padding:8px max(2.5vw,16px) 48px;max-width:1280px}
 .itw>.fld:last-child,.itw>.nts:last-child{border-start-end-radius:999px;border-end-end-radius:999px}
 .nts{flex:none;width:44px;border:2px solid var(--border);border-inline-start-width:0;background:var(--surface);color:var(--rd);display:grid;place-items:center;text-decoration:none;transition:background .15s,border-color .15s}
 .nts:hover{background:var(--pt);border-color:var(--p)}
+.nts.has{background:var(--rd);color:#fff}.nts.has:hover{background:var(--rd);opacity:.88}
 .itw:has(.it[aria-pressed=true]) .nts{border-color:var(--p)}
 .itw:has(.it[aria-pressed=true]) .fld{border-color:var(--p)}
 .dlink{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px;text-decoration:none;margin-top:8px}
@@ -193,7 +194,7 @@ main{padding:8px max(2.5vw,16px) 48px;max-width:1280px}
   </div>
  </section>
 <style>.sy{margin-top:26px;padding:20px 22px}.syh{display:flex;gap:14px;align-items:flex-start}.sy h3{font-size:18px}.sy p{margin:4px 0 0;color:var(--muted);font-size:15px;max-width:70ch}.syb{margin-top:14px;display:flex;flex-direction:column;gap:12px}.tok{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:var(--muted);max-width:460px}.tok input{height:46px;border:2px solid var(--border);border-radius:var(--rs);background:var(--surface);color:var(--text);font:16px ui-monospace,monospace;padding:0 14px;outline:none}.tok input:focus{border-color:var(--p)}#qrBox{display:flex;gap:16px;align-items:center;flex-wrap:wrap}#qr{background:#fff;padding:10px;border-radius:12px;line-height:0}.save.err i{background:var(--rd)}[hidden]{display:none!important}
-.view #kpis,.view #nextCard,.view #sync,.view #backup,.view .save,.view .pills,.view .sa,.view .sec>summary .chip,.view .vc .chip,.view .vc .nums,.view .vc .bar,.view .vc .ex,.view .bigp,.view #pvMark,.view .nb[data-go=next],.view .fld,.view .vfld,.view #rootLink,.view #pvFld{display:none!important}
+.view #kpis,.view #nextCard,.view #sync,.view #backup,.view .save,.view [data-f=todo],.view [data-f=done],.view .sa,.view .sec>summary .chip,.view .vc .chip,.view .vc .nums,.view .vc .bar,.view .vc .ex,.view .bigp,.view #pvMark,.view .nb[data-go=next],.view .fld,.view .vfld,.view #rootLink,.view #pvFld{display:none!important}
 .it.ro{cursor:default;padding-inline:16px}.it.ro:hover{border-color:var(--border)}</style>
  <section class="card bk" id="backup">
   <div><h3>גיבוי ושחזור</h3><p>שמירת עותק של ההתקדמות כקובץ, ליתר ביטחון. אפשר גם לשחזר מקובץ כזה בכל מכשיר.</p></div>
@@ -249,7 +250,8 @@ function drawTop(){
 
 function status(vi){const c=counts(vi,true);return c.d===c.t?['c-ok','הושלם']:c.d>0?['c-go','בתהליך']:['c-no','טרם התחיל']}
 function drawHome(){
-  const list=DATA.map((v,vi)=>({v,vi,c:counts(vi,true),a:counts(vi,false)})).filter(x=>filter==='all'||(filter==='done'?x.c.d===x.c.t:x.c.d<x.c.t));
+  const list=DATA.map((v,vi)=>({v,vi,c:counts(vi,true),a:counts(vi,false)})).filter(x=>filter==='all'||(filter==='notes'?volNotes(x.vi)>0:(filter==='done'?x.c.d===x.c.t:x.c.d<x.c.t)));
+  if(notesWait()){$('view').innerHTML=notesWait();return}
   $('view').innerHTML=`<div class="sh"><h2>הכרכים</h2><span class="cnt">${list.length} כרכים</span></div>`+(list.length?`<div class="vols">${list.map(({v,vi,c,a})=>{const[cl,tx]=status(vi);return `<button class="card vc${c.d===c.t?' full':''}" data-v="${vi}"><div class="row"><h3>${esc(v.name)}</h3><span class="chip ${cl}">${tx}</span></div><span class="s">${esc(v.sub)}</span><div class="nums"><span>${c.d}/${c.t} שיחות</span><span>${pct(c.d,c.t)}%</span></div><div class="bar"><i style="width:${pct(c.d,c.t)}%"></i></div>${a.t>c.t?`<span class="s ex" style="margin-top:6px">הוספות: ${a.d-c.d}/${a.t-c.t}</span>`:''}</button>`}).join('')}</div>`:`<div class="empty">אין כרכים להצגה בסינון הזה</div>`);
 }
 
@@ -262,12 +264,25 @@ const fUrl=id=>'https://drive.google.com/drive/folders/'+id;
 // כתובת ה-Web App שבודק אם יש "שיחה עם הערות" בתיקייה (Apps Script של המשתמש)
 const NOTES_URL='https://script.google.com/macros/s/AKfycbyLBaq0pGh54Ot3svJhBeLZRVucQsAgsoisl0aKo3mGixbrg1jWER5P4aEeVdgmgkPp/exec';
 const NTSI='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M13 3v5h5v3"/><path d="M18.4 13.6a1.9 1.9 0 0 1 2.7 2.7L16 21.4l-3.5.9.9-3.5z"/></svg>';
+let NOTES=null,NOTES_ERR=false,NOTES_AT=0;
+try{const c=JSON.parse(localStorage.getItem('ls-notes')||'null');if(c&&c.notes)NOTES=c.notes}catch(e){}
+async function loadNotes(force){
+  if(!NOTES_URL||!navigator.onLine)return;if(!force&&Date.now()-NOTES_AT<60000)return;NOTES_AT=Date.now();
+  try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),45000);
+    const r=await (await fetch(NOTES_URL+(NOTES_URL.includes('?')?'&':'?')+'list=1',{signal:ac.signal})).json();clearTimeout(tm);
+    if(r&&r.notes){NOTES=r.notes;NOTES_ERR=false;try{localStorage.setItem('ls-notes',JSON.stringify({notes:NOTES,at:Date.now()}))}catch(e){}draw()}else throw 0}
+  catch(e){NOTES_ERR=true;if(filter==='notes')draw()}}
 const notesUrl=id=>NOTES_URL+(NOTES_URL.includes('?')?'&':'?')+'f='+encodeURIComponent(id);
-function notesBtn(id,name,vi,si,ii){return NOTES_URL&&id?`<button class="nts" data-v="${vi}" data-s="${si}" data-i="${ii}" title="שיחה עם הערות" aria-label="${esc('שיחה עם הערות: '+name)}">${NTSI}</button>`:''}
+function notesBtn(id,name,vi,si,ii){return NOTES_URL&&id?`<button class="nts${NOTES&&NOTES[id]?' has':''}" data-v="${vi}" data-s="${si}" data-i="${ii}" title="שיחה עם הערות" aria-label="${esc('שיחה עם הערות: '+name)}">${NTSI}</button>`:''}
 function folderBtn(vi,si,ii,name){const id=FOLD&&FOLD.items&&FOLD.items[vi+'|'+si+'.'+ii];return id?`<a class="fld" href="${fUrl(esc(id))}" target="_blank" rel="noopener" title="התיקייה של השיחה ב-Drive" aria-label="${esc('התיקייה של '+name+' ב-Drive')}">${FLDI}</a>${notesBtn(id,name,vi,si,ii)}`:''}
 function volFolder(vi){const id=FOLD&&FOLD.vols&&FOLD.vols[vi];return id?`<a class="btn ghost sm vfld" href="${fUrl(esc(id))}" target="_blank" rel="noopener">${FLDI} תיקיית הכרך</a>`:''}
 fetch('folders.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.items){FOLD=j;if($('rootLink')){$('rootLink').href=fUrl(j.root);$('rootLink').hidden=false}draw()}}).catch(()=>{});
-const pass=on=>filter==='all'||(filter==='done'?on:!on);
+const pass=on=>filter==='all'||filter==='notes'||(filter==='done'?on:!on);
+const fidOf=(vi,si,ii)=>FOLD&&FOLD.items&&FOLD.items[vi+'|'+si+'.'+ii];
+const hasNotes=(vi,si,ii)=>{const f=fidOf(vi,si,ii);return !!(NOTES&&f&&NOTES[f])};
+const passItem=(vi,si,ii)=>filter==='notes'?hasNotes(vi,si,ii):pass(state[vi].has(key(si,ii)));
+const volNotes=vi=>DATA[vi].sections.reduce((n,sec,si)=>n+sec.items.filter((_,ii)=>hasNotes(vi,si,ii)).length,0);
+function notesWait(){return filter==='notes'&&!NOTES?`<div class="empty">${NOTES_ERR?'לא הצלחתי לטעון את רשימת השיחות עם ההערות. בדוק את החיבור ונסה שוב.':'טוען את רשימת השיחות עם ההערות…'}</div>`:''}
 
 function drawVol(){
   const v=DATA[cur],c=counts(cur,true),a=counts(cur,false);
@@ -275,16 +290,16 @@ function drawVol(){
   <div class="acts"><button class="btn ghost sm" data-nav="-1">→ הקודם</button><button class="btn ghost sm" data-nav="1">הבא ←</button><a class="btn sm" href="https://www.mafteiach.app/likkutei_sichos/by_volume/${cur+1}" target="_blank" rel="noopener">פתח במפתח ↗</a>${volFolder(cur)}</div></div>
   <div class="bigp"><div class="bar"><i style="width:${pct(c.d,c.t)}%"></i></div><b>${pct(c.d,c.t)}%</b></div></div>`;
   v.sections.forEach((sec,si)=>{
-    const m=isMain(cur,si),items=sec.items.map((it,ii)=>[it[0],ii]).filter(([_,ii])=>pass(state[cur].has(key(si,ii))));
+    const m=isMain(cur,si),items=sec.items.map((it,ii)=>[it[0],ii]).filter(([_,ii])=>passItem(cur,si,ii));
     const d=sec.items.filter((_,ii)=>state[cur].has(key(si,ii))).length,[cl]=d===sec.items.length?['c-ok']:d?['c-go']:['c-no'];
     h+=`<details class="card sec" ${m||filter!=='all'||d>0?'open':''}><summary><h3>${esc(m?'השיחות':sec.title)}</h3><span class="chip ${cl}">${d}/${sec.items.length}</span><span class="car">◀</span></summary>
     <div class="sa"><button data-all="${si}" data-val="1">סמן הכול כנלמד</button><button data-all="${si}" data-val="0">נקה סימון</button></div>
-    ${items.length?`<div class="grid">${items.map(([n,ii])=>itemBtn(cur,si,ii,n)).join('')}</div>`:`<div class="empty">${filter==='todo'?'הכול נלמד כאן ✓':'אין עדיין שיחות מסומנות'}</div>`}</details>`});
+    ${items.length?`<div class="grid">${items.map(([n,ii])=>itemBtn(cur,si,ii,n)).join('')}</div>`:`<div class="empty">${filter==='notes'?(NOTES?'אין עדיין שיחות עם הערות כאן':'טוען…'):filter==='todo'?'הכול נלמד כאן ✓':'אין עדיין שיחות מסומנות'}</div>`}</details>`});
   $('view').innerHTML=h;
 }
 
 function drawSearch(q){
-  const res=[];DATA.forEach((v,vi)=>v.sections.forEach((sec,si)=>sec.items.forEach((it,ii)=>{if(it[0].includes(q)&&pass(state[vi].has(key(si,ii))))res.push([vi,si,ii,it[0]])})));
+  const res=[];DATA.forEach((v,vi)=>v.sections.forEach((sec,si)=>sec.items.forEach((it,ii)=>{if(it[0].includes(q)&&passItem(vi,si,ii))res.push([vi,si,ii,it[0]])})));
   let h=`<div class="sh"><h2>תוצאות עבור "${esc(q)}"</h2><span class="cnt">${res.length} שיחות</span></div>`;
   if(!res.length){$('view').innerHTML=h+'<div class="empty">לא נמצאו שיחות. נסה מילה אחרת.</div>';return}
   const by=new Map();res.slice(0,500).forEach(r=>{if(!by.has(r[0]))by.set(r[0],[]);by.get(r[0]).push(r)});
@@ -328,7 +343,7 @@ document.addEventListener('click',e=>{
     const n=document.querySelector(`.it[data-v="${vi}"][data-s="${si}"][data-i="${ii}"]`);if(n&&!on)n.classList.add('pulse');return}
   const all=e.target.closest('[data-all]');if(all){const si=+all.dataset.all,val=all.dataset.val==='1';const u=setItems(DATA[cur].sections[si].items.map((_,ii)=>[cur,si,ii]),val);if(u)toast(val?'כל השיחות בקבוצה סומנו':'הסימון נוקה',u);return}
   const nv=e.target.closest('[data-nav]');if(nv){openVol(cur+ +nv.dataset.nav);return}
-  const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b===f));draw()}
+  const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;if(filter==='notes')loadNotes(!NOTES);document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b===f));draw()}
 });
 $('undo').onclick=()=>{if(lastUndo){lastUndo();lastUndo=null}$('toast').classList.remove('on')};
 $('q').addEventListener('input',()=>{clearTimeout($('q').t);$('q').t=setTimeout(draw,150)});
@@ -360,6 +375,7 @@ async function openNotes(vi,si,ii){
   const f=$('pvF');f.style.visibility='hidden';f.onload=null;f.src='about:blank';
   pvNote('מחפש שיחה עם הערות…');showPv();
   const page=notesUrl(fid)+(VIEW?'':'&o=1');
+  if(NOTES&&NOTES[fid]&&navigator.onLine){pvNote('טוען את השיחה עם ההערות…');$('pvOut').href='https://drive.google.com/file/d/'+NOTES[fid]+'/view';$('pvOut').hidden=false;f.onload=()=>{f.style.visibility='visible'};f.src='https://drive.google.com/file/d/'+NOTES[fid]+'/preview';return}
   if(!navigator.onLine){pvNote('אין חיבור לאינטרנט','כדי לפתוח את השיחה עם ההערות צריך חיבור.');return}
   let r=null;
   try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),20000);
@@ -390,6 +406,7 @@ try{const s=JSON.parse(localStorage.getItem('ls-stamps')||'null');if(Array.isArr
 ready=!VIEW;mode='local';if(!VIEW)setSave('נשמר במכשיר',true);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 draw();
+loadNotes(true);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadNotes()});
 $('exp').onclick=()=>{const blob=new Blob([JSON.stringify({app:'likkutei-sichos',v:1,at:new Date().toISOString(),state:state.map(s=>[...s])})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);const d=new Date();a.download=`likkutei-sichos-backup-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('קובץ הגיבוי הורד')};
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!Array.isArray(j.state)||j.state.length<DATA.length)throw 0;const old=state.map(s=>new Set(s));state=j.state.slice(0,DATA.length).map(a=>new Set(a.map(String)));save();draw();toast('ההתקדמות שוחזרה',()=>{state=old;save();draw()})}catch(err){toast('הקובץ לא תקין')}e.target.value=''};
 // ---- sync via a private GitHub Gist ----

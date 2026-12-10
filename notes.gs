@@ -10,6 +10,10 @@ var APP_URL = 'https://m-rabinowitz.github.io/likkutei-sichos/';
 function doGet(e) {
   var p = (e && e.parameter) || {};
   var f = String(p.f || '').replace(/[^A-Za-z0-9_-]/g, '');
+  if (p.list) {
+    return ContentService.createTextOutput(JSON.stringify(listNotes_()))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   var r = findNotes_(f);
   if (p.json) {
     return ContentService.createTextOutput(JSON.stringify({ ok: r.ok, found: !!r.id, id: r.id, name: r.name }))
@@ -19,6 +23,45 @@ function doGet(e) {
   html.setTitle('שיחה עם הערות');
   html.addMetaTag('viewport', 'width=device-width, initial-scale=1');
   return html;
+}
+
+// רשימת כל תיקיות השיחה שיש בהן "שיחה עם הערות": { notes: { מזהה-תיקייה: מזהה-קובץ } }
+// חיפוש אחד בכל ה-Drive, ורק תיקיות שמופיעות באינדקס של האפליקציה נכללות.
+function listNotes_() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('notes-list');
+  if (hit) return JSON.parse(hit);
+  var known = appFolders_();
+  var out = {};
+  var it = DriveApp.searchFiles("title contains '" + NOTES_NAME + "' and mimeType = 'application/pdf' and trashed = false");
+  while (it.hasNext()) {
+    var file = it.next();
+    var ps = file.getParents();
+    while (ps.hasNext()) {
+      var pid = ps.next().getId();
+      if (known[pid] && !out[pid]) { share_(file); out[pid] = file.getId(); }
+    }
+  }
+  var res = { ok: true, notes: out, at: new Date().toISOString() };
+  try { cache.put('notes-list', JSON.stringify(res), 60); } catch (err) {}
+  return res;
+}
+
+function appFolders_() {
+  var fi = DriveApp.getFolderById(ROOT_ID).getFilesByName('app-index.json');
+  if (!fi.hasNext()) return {};
+  var j = JSON.parse(fi.next().getBlob().getDataAsString());
+  var s = {};
+  for (var k in j.items) s[j.items[k]] = 1;
+  return s;
+}
+
+function share_(file) {
+  try {
+    if (file.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) {
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    }
+  } catch (err) {}
 }
 
 function insideRoot_(folder) {
@@ -48,11 +91,7 @@ function findNotes_(folderId) {
     var file = files.next();
     if (file.isTrashed()) continue;
     if (file.getMimeType() === 'application/pdf' && file.getName().indexOf(NOTES_NAME) !== -1) {
-      try {
-        if (file.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) {
-          file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-        }
-      } catch (err) {}
+      share_(file);
       return { ok: true, name: name, id: file.getId() };
     }
   }
@@ -97,4 +136,6 @@ function testNotes() {
   var s = sub.next();
   var r = findNotes_(s.getId());
   Logger.log('תיקייה: ' + r.name + ' | בתוך האפליקציה: ' + r.ok + ' | נמצא קובץ: ' + (r.id ? 'כן' : 'לא'));
+  CacheService.getScriptCache().remove('notes-list');
+  Logger.log('שיחות עם הערות: ' + Object.keys(listNotes_().notes).length);
 }
