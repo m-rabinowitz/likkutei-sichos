@@ -194,7 +194,7 @@ main{padding:8px max(2.5vw,16px) 48px;max-width:1280px}
   </div>
  </section>
 <style>.sy{margin-top:26px;padding:20px 22px}.syh{display:flex;gap:14px;align-items:flex-start}.sy h3{font-size:18px}.sy p{margin:4px 0 0;color:var(--muted);font-size:15px;max-width:70ch}.syb{margin-top:14px;display:flex;flex-direction:column;gap:12px}.tok{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:var(--muted);max-width:460px}.tok input{height:46px;border:2px solid var(--border);border-radius:var(--rs);background:var(--surface);color:var(--text);font:16px ui-monospace,monospace;padding:0 14px;outline:none}.tok input:focus{border-color:var(--p)}#qrBox{display:flex;gap:16px;align-items:center;flex-wrap:wrap}#qr{background:#fff;padding:10px;border-radius:12px;line-height:0}.save.err i{background:var(--rd)}[hidden]{display:none!important}
-.view #kpis,.view #nextCard,.view #sync,.view #backup,.view .save,.view .pills,.view .sa,.view .sec>summary .chip,.view .vc .chip,.view .vc .nums,.view .vc .bar,.view .vc .ex,.view .bigp,.view #pvMark,.view .nb[data-go=next]{display:none!important}
+.view #kpis,.view #nextCard,.view #sync,.view #backup,.view .save,.view .pills,.view .sa,.view .sec>summary .chip,.view .vc .chip,.view .vc .nums,.view .vc .bar,.view .vc .ex,.view .bigp,.view #pvMark,.view .nb[data-go=next],.view .fld,.view .vfld,.view #rootLink,.view #pvFld{display:none!important}
 .it.ro{cursor:default;padding-inline:16px}.it.ro:hover{border-color:var(--border)}</style>
  <section class="card bk" id="backup">
   <div><h3>גיבוי ושחזור</h3><p>שמירת עותק של ההתקדמות כקובץ, ליתר ביטחון. אפשר גם לשחזר מקובץ כזה בכל מכשיר.</p></div>
@@ -234,7 +234,7 @@ function findNext(){for(let k=0;k<DATA.length;k++){const vi=(cur+k)%DATA.length,
   for(let vi=0;vi<DATA.length;vi++){const c=counts(vi,true);if(c.d<c.t){const ii=DATA[vi].sections[0].items.findIndex((_,i)=>!state[vi].has(key(0,i)));return{vi,ii,name:DATA[vi].sections[0].items[ii][0]}}}return null}
 
 function drawTop(){
-  if(VIEW){$('kpis').innerHTML='';$('nextCard').innerHTML='';$('sub').textContent='כל 40 החלקים — לכל שיחה: קובץ השיחה, התיקייה שלה ושיחה עם הערות';return}
+  if(VIEW){$('kpis').innerHTML='';$('nextCard').innerHTML='';$('sub').textContent='כל 40 החלקים — לכל שיחה: קובץ השיחה ושיחה עם הערות';return}
   const m=total(true),a=total(false),ex={t:a.t-m.t,d:a.d-m.d};
   const vc=DATA.map((_,vi)=>counts(vi,true));const full=vc.filter(c=>c.d===c.t).length,started=vc.filter(c=>c.d>0&&c.d<c.t).length;
   const k=(lb,val,sm,p,icn,col,tint)=>`<div class="card kpi"><div class="kh"><span class="lb">${lb}</span><span class="tile" style="background:${tint};color:${col}">${ic(icn)}</span></div><b>${val}</b><small>${sm}</small>${p!=null?`<div class="bar"><i style="width:${p}%;background:${col}"></i></div>`:''}</div>`;
@@ -265,7 +265,7 @@ const NTSI='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="
 const notesUrl=id=>NOTES_URL+(NOTES_URL.includes('?')?'&':'?')+'f='+encodeURIComponent(id);
 function notesBtn(id,name,vi,si,ii){return NOTES_URL&&id?`<button class="nts" data-v="${vi}" data-s="${si}" data-i="${ii}" title="שיחה עם הערות" aria-label="${esc('שיחה עם הערות: '+name)}">${NTSI}</button>`:''}
 function folderBtn(vi,si,ii,name){const id=FOLD&&FOLD.items&&FOLD.items[vi+'|'+si+'.'+ii];return id?`<a class="fld" href="${fUrl(esc(id))}" target="_blank" rel="noopener" title="התיקייה של השיחה ב-Drive" aria-label="${esc('התיקייה של '+name+' ב-Drive')}">${FLDI}</a>${notesBtn(id,name,vi,si,ii)}`:''}
-function volFolder(vi){const id=FOLD&&FOLD.vols&&FOLD.vols[vi];return id?`<a class="btn ghost sm" href="${fUrl(esc(id))}" target="_blank" rel="noopener">${FLDI} תיקיית הכרך</a>`:''}
+function volFolder(vi){const id=FOLD&&FOLD.vols&&FOLD.vols[vi];return id?`<a class="btn ghost sm vfld" href="${fUrl(esc(id))}" target="_blank" rel="noopener">${FLDI} תיקיית הכרך</a>`:''}
 fetch('folders.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.items){FOLD=j;if($('rootLink')){$('rootLink').href=fUrl(j.root);$('rootLink').hidden=false}draw()}}).catch(()=>{});
 const pass=on=>filter==='all'||(filter==='done'?on:!on);
 
