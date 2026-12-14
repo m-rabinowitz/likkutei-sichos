@@ -1,7 +1,7 @@
 // בדיקת "שיחה עם הערות" בתיקיית שיחה
 // האפליקציה פונה: כתובת-הפריסה?f=מזהה-התיקייה&json=1
 // פועל רק על תיקיות שנמצאות בתוך "אפליקציית לקוטי שיחות שלי".
-// כשנמצא קובץ, הקובץ הזה בלבד משותף לצפייה למי שיש לו קישור, כדי שאפשר יהיה לפתוח אותו מהאפליקציה.
+// הקובץ נשאר פרטי: הסקריפט קורא אותו בשם הבעלים ושולח את תוכנו לאפליקציה (?pdf=1), שמציגה אותו בעצמה.
 
 var NOTES_NAME = 'שיחה עם הערות';
 var ROOT_ID = '1_yVestrBwMjtAMU49i9JuAKOUnugAaNz';
@@ -13,6 +13,12 @@ function doGet(e) {
   if (p.list) {
     return ContentService.createTextOutput(JSON.stringify(listNotes_()))
       .setMimeType(ContentService.MimeType.JSON);
+  }
+  if (p.pdf) {
+    var fr = findNotes_(f, true);
+    var out = { ok: fr.ok, found: !!fr.file, name: fr.name };
+    if (fr.file) out.b64 = Utilities.base64Encode(fr.file.getBlob().getBytes());
+    return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
   }
   var r = findNotes_(f);
   if (p.json) {
@@ -39,7 +45,7 @@ function listNotes_() {
     var ps = file.getParents();
     while (ps.hasNext()) {
       var pid = ps.next().getId();
-      if (known[pid] && !out[pid]) { share_(file); out[pid] = file.getId(); }
+      if (known[pid] && !out[pid]) { unshare_(file); out[pid] = file.getId(); }
     }
   }
   var res = { ok: true, notes: out, at: new Date().toISOString() };
@@ -56,10 +62,11 @@ function appFolders_() {
   return s;
 }
 
-function share_(file) {
+// מחזיר קובץ שמשותף לכל מי שיש לו קישור למצב פרטי
+function unshare_(file) {
   try {
-    if (file.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) {
-      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    if (file.getSharingAccess() === DriveApp.Access.ANYONE_WITH_LINK) {
+      file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
     }
   } catch (err) {}
 }
@@ -79,7 +86,7 @@ function insideRoot_(folder) {
   return false;
 }
 
-function findNotes_(folderId) {
+function findNotes_(folderId, wantFile) {
   var none = { ok: false, name: '', id: '' };
   if (!folderId) return none;
   var folder;
@@ -91,8 +98,8 @@ function findNotes_(folderId) {
     var file = files.next();
     if (file.isTrashed()) continue;
     if (file.getMimeType() === 'application/pdf' && file.getName().indexOf(NOTES_NAME) !== -1) {
-      share_(file);
-      return { ok: true, name: name, id: file.getId() };
+      unshare_(file);
+      return { ok: true, name: name, id: file.getId(), file: wantFile ? file : null };
     }
   }
   return { ok: true, name: name, id: '' };
