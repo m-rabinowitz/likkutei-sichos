@@ -6,6 +6,7 @@
 <title>לקוטי שיחות — תצוגה</title>
 <meta name="claude:search" content="אפליקציית מעקב אישית ללימוד לקוטי שיחות בסגנון לוח בקרה נקי: כרטיסי נתונים, רשימת ארבעים כרכים עם פסי התקדמות, וסימון כל שיחה ושיחת הוספות שנלמדה. כולל חיפוש, סינון ו'הבא בתור'. Likkutei Sichos learning checklist dashboard.">
 <meta name="theme-color" content="#111111">
+<script>if(!/viewer\.html$/.test(location.pathname)&&!/^#connect=/.test(location.hash)){try{const a=JSON.parse(localStorage.getItem('ls-auth')||'null'),g=JSON.parse(localStorage.getItem('ls-gh')||'null');if(!(a&&g&&g.token&&a.tk===g.token.slice(-6)))document.documentElement.classList.add('locked')}catch(e){document.documentElement.classList.add('locked')}}</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,6 +65,32 @@ a{color:var(--p)}
  <button class="nb" data-go="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>חיפוש</span></button>
 </nav>
 
+<section class="login" id="login" hidden dir="rtl">
+ <div class="lgw">
+  <div class="lgm">לקוטי שיחות</div>
+  <h1>כניסה למערכת</h1>
+  <p>האפליקציה האישית פתוחה רק לבעליה. ההתקדמות נשמרת בחשבון ה-GitHub שלך, ונטענת אחרי הכניסה.</p>
+  <label class="tok"><span>קוד גישה מ-GitHub</span><input id="lgTok" type="password" autocomplete="current-password" spellcheck="false" placeholder="ghp_…" dir="ltr"></label>
+  <button class="btn" id="lgGo">כניסה</button>
+  <div class="lgerr" id="lgErr" role="alert"></div>
+  <div class="lgh">
+   <b>יש לך מכשיר מחובר?</b> שם, בכרטיס "חשבון וסנכרון" בתחתית העמוד, לחץ "חיבור מכשיר נוסף" וסרוק את הקוד. תיכנס בלי להקליד.<br>
+   <b>אין לך קוד?</b> <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Likkutei%20Sichos" target="_blank" rel="noopener">יצירת קוד גישה ב-GitHub ↗</a> (הרשאת gist בלבד).
+  </div>
+  <a class="lgv" href="viewer.html">צפייה בלבד, בלי כניסה ←</a>
+ </div>
+</section>
+<style>
+html.locked .app,html.locked .rail{display:none!important}
+.login{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg)}
+html.locked .login{display:grid!important}
+.lgw{width:100%;max-width:440px;border-top:6px solid var(--red);padding-top:18px;display:flex;flex-direction:column;gap:14px}
+.lgm{font-family:"David Libre",serif;font-size:20px;font-weight:700;border-bottom:1px solid var(--border);padding-bottom:8px}
+.lgw h1{font-family:"David Libre",serif;font-size:44px;line-height:1}.lgw p{margin:0;color:var(--muted)}
+.lgw .tok{max-width:none}.lgw .btn{height:48px;justify-content:center;font-size:17px}
+.lgerr{color:var(--red);font-weight:700;min-height:1.2em}.lgh{font-size:14px;color:var(--muted);border-top:1px solid var(--rule);padding-top:12px;line-height:1.7}
+.lgh a,.lgv{color:var(--text);font-weight:700}.lgv{text-decoration:none;border-top:1px solid var(--border);padding-top:12px}
+</style>
 <div class="app">
 <header class="topbar">
  <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="חיפוש שיחה בכל הכרכים… למשל: וישלח, חנוכה" autocomplete="off" aria-label="חיפוש שיחה"></label>
@@ -232,13 +259,13 @@ main{padding:8px max(2.5vw,16px) 48px;max-width:1280px}
 </style>
  <section id="view"></section>
  <section class="card sy" id="sync">
-  <div class="syh"><span class="tile" style="background:var(--pt);color:var(--p)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></span><div><h3>סנכרון בין מכשירים</h3><p id="syTxt">כל סימון בטלפון יופיע גם במחשב, ולהפך. ההתקדמות נשמרת בקובץ פרטי (Gist) בחשבון ה-GitHub שלך.</p></div></div>
+  <div class="syh"><span class="tile" style="background:var(--pt);color:var(--p)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></span><div><h3>חשבון וסנכרון</h3><p id="syTxt">כל סימון בטלפון יופיע גם במחשב, ולהפך. ההתקדמות נשמרת בקובץ פרטי (Gist) בחשבון ה-GitHub שלך.</p></div></div>
   <div id="syOff" class="syb">
    <label class="tok"><span>קוד גישה מ-GitHub (Token)</span><input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…" dir="ltr"></label>
    <div class="bka"><button class="btn sm" id="syOn">חיבור וסנכרון</button><a class="btn ghost sm" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Likkutei%20Sichos%20sync" target="_blank" rel="noopener">יצירת קוד גישה ↗</a></div>
   </div>
   <div id="syOnBox" class="syb" hidden>
-   <div class="bka"><button class="btn sm" id="syNow">סנכרן עכשיו</button><button class="btn ghost sm" id="syQr">חיבור מכשיר נוסף</button><button class="btn ghost sm" id="syOut">ניתוק הסנכרון</button></div>
+   <div class="bka"><button class="btn sm" id="syNow">סנכרן עכשיו</button><button class="btn ghost sm" id="syQr">חיבור מכשיר נוסף</button><button class="btn ghost sm" id="syOut">התנתקות</button></div>
    <div id="qrBox" hidden><div id="qr"></div><p>סרוק את הקוד במכשיר השני כדי לחבר אותו בלי להקליד. אל תשתף את הקוד הזה עם אף אחד — הוא מאפשר גישה לקבצי ה-Gist שלך.</p></div>
   </div>
  </section>
@@ -658,7 +685,7 @@ async function pull(){const g=await gh('/gists/'+SY.gist);const f=g.files&&g.fil
   let c=f.content;if(f.truncated){c=await (await fetch(f.raw_url,{cache:'no-store'})).text()}try{return JSON.parse(c)}catch(e){return null}}
 function merge(rem){let pushNeeded=!rem,changed=false;
   if(rem&&Array.isArray(rem.vols))DATA.forEach((_,i)=>{const r=rem.vols[i];const rt=r&&+r.t||0,lt=stamps[i]||0;
-    if(r&&rt>lt&&Array.isArray(r.d)){state[i]=new Set(r.d.map(String));stamps[i]=rt;changed=true}else if(lt>rt)pushNeeded=true});
+    if(r&&Array.isArray(r.d)&&(rt>lt||(lt===0&&state[i].size===0&&r.d.length>0))){state[i]=new Set(r.d.map(String));stamps[i]=rt;changed=true}else if(lt>rt)pushNeeded=true});
   else pushNeeded=true;
   const rp=rem&&rem.pin,rpt=rp&&+rp.t||0,lpt=PIN&&+PIN.t||0;
   if(rpt>lpt){PIN=rp;storePin();changed=true}else if(lpt>rpt)pushNeeded=true;
@@ -680,14 +707,41 @@ function syncUI(){const on=!!SY.token;$('syOff').hidden=on;$('syOnBox').hidden=!
   else{setSave(tm?'מסונכרן · '+tm:'מסונכרן',true);$('syTxt').textContent='הסנכרון פעיל. כל סימון נשמר גם בחשבון ה-GitHub שלך ומתעדכן בשאר המכשירים שחיברת.'}}
 $('syOn').onclick=()=>{const v=$('tok').value.trim();if(!/^[A-Za-z0-9_]{20,}$/.test(v)){toast('הקוד לא נראה תקין — העתק אותו שוב מ-GitHub');return}SY.token=v;SY.gist='';keepSY();$('tok').value='';syncUI();sync().then(()=>{if(!SY.err)toast('הסנכרון הופעל ✓')})};
 $('syNow').onclick=()=>sync();
-$('syOut').onclick=()=>{SY.token='';SY.gist='';SY.err='';try{localStorage.removeItem('ls-gh')}catch(e){}$('qrBox').hidden=true;$('qr').innerHTML='';syncUI();toast('הסנכרון נותק במכשיר הזה. ההתקדמות נשארת שמורה בו.')};
+$('syOut').onclick=()=>{SY.token='';SY.gist='';SY.err='';try{localStorage.removeItem('ls-gh');localStorage.removeItem('ls-auth')}catch(e){}lockApp('התנתקת. ההתקדמות נשארת שמורה בחשבון.');$('qrBox').hidden=true;$('qr').innerHTML='';syncUI();0};
 $('syQr').onclick=()=>{const box=$('qrBox');if(!box.hidden){box.hidden=true;return}box.hidden=false;const url=location.origin+location.pathname+'#connect='+SY.token;
   const make=()=>{$('qr').innerHTML='';new QRCode($('qr'),{text:url,width:180,height:180,correctLevel:QRCode.CorrectLevel.M})};
   if(window.QRCode)make();else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=make;s.onerror=()=>{$('qr').textContent='לא ניתן לטעון את הקוד כרגע'};document.head.appendChild(s)}};
 window.addEventListener('online',()=>sync());window.addEventListener('offline',syncUI);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
 setInterval(()=>{if(document.visibilityState==='visible')sync()},45000);
-if(!VIEW){syncUI();sync();}
+// ---- sign-in: only the owner's GitHub account opens the app ----
+const OWNER='m-rabinowitz';
+function lockApp(msg){document.documentElement.classList.add('locked');$('login').hidden=false;$('lgErr').textContent=msg||''}
+function unlockApp(){document.documentElement.classList.remove('locked');$('login').hidden=true}
+async function verifyToken(tok){
+  const r=await fetch('https://api.github.com/user',{cache:'no-store',headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'}});
+  if(r.status===401||r.status===403)return {ok:false,msg:'קוד הגישה לא תקין או שפג תוקפו.'};
+  if(!r.ok)throw new Error('net');
+  const u=await r.json();if(String(u.login||'').toLowerCase()!==OWNER)return {ok:false,msg:'החשבון הזה אינו מורשה להיכנס.'};
+  return {ok:true,login:u.login}}
+function markAuth(tok,login){try{localStorage.setItem('ls-auth',JSON.stringify({login,tk:tok.slice(-6),at:Date.now()}))}catch(e){}}
+async function gate(){
+  if(VIEW)return;
+  if(!SY.token){lockApp();return}
+  const cached=(()=>{try{return JSON.parse(localStorage.getItem('ls-auth')||'null')}catch(e){return null}})();
+  const known=cached&&cached.tk===SY.token.slice(-6);
+  if(known){unlockApp();syncUI();sync()}else{lockApp('מתחבר…')}
+  try{const v=await verifyToken(SY.token);
+    if(v.ok){markAuth(SY.token,v.login);if(!known){unlockApp();syncUI();sync()}}
+    else{try{localStorage.removeItem('ls-auth')}catch(e){}SY.token='';SY.gist='';try{localStorage.removeItem('ls-gh')}catch(e){}lockApp(v.msg)}}
+  catch(e){if(!known)lockApp('אין חיבור לאינטרנט — הכניסה הראשונה דורשת חיבור.')}}
+$('lgGo').onclick=async()=>{const v=$('lgTok').value.trim();if(!/^[A-Za-z0-9_]{20,}$/.test(v)){$('lgErr').textContent='הקוד לא נראה תקין — העתק אותו שוב מ-GitHub.';return}
+  $('lgErr').textContent='בודק…';
+  try{const r=await verifyToken(v);if(!r.ok){$('lgErr').textContent=r.msg;return}
+    SY.token=v;SY.gist='';keepSY();markAuth(v,r.login);$('lgTok').value='';unlockApp();syncUI();sync().then(()=>{if(!SY.err)toast('נכנסת ✓ ההתקדמות נטענה מהחשבון')})}
+  catch(e){$('lgErr').textContent='אין חיבור לאינטרנט.'}};
+$('lgTok').addEventListener('keydown',e=>{if(e.key==='Enter')$('lgGo').click()});
+gate();
 let deferred=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('inst').hidden=false});
 $('inst').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('inst').hidden=true};
 
