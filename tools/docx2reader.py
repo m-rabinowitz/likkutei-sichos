@@ -107,7 +107,10 @@ class Doc:
     def build(self):
         paras = [p for p in self.body if p.tag == W + 'p']
         # cover: centered lines before the first justified paragraph with text
-        first_body = next(i for i, p in enumerate(paras) if self.align(p) == 'both' and self.para_inner(p).strip())
+        # the title page: centered lines at the top; the body starts at the first non-centered line after them
+        has = lambda p: bool(re.sub(r'<[^>]+>', '', self.para_inner(p)).strip())
+        first_center = next((i for i, p in enumerate(paras) if self.align(p) == 'center' and has(p)), 0)
+        first_body = next(i for i, p in enumerate(paras) if i > first_center and has(p) and self.align(p) != 'center')
         cover = [html.unescape(re.sub(r'<[^>]+>', '', self.para_inner(p).replace('<br>', '\n'))).strip() for p in paras[:first_body]]
         cover = [c for c in cover if c and c != 'ב"ה']
         # where the sicha starts: first paragraph holding a footnote reference
