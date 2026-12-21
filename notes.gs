@@ -10,6 +10,8 @@ var APP_URL = 'https://m-rabinowitz.github.io/likkutei-sichos/';
 function doGet(e) {
   var p = (e && e.parameter) || {};
   var f = String(p.f || '').replace(/[^A-Za-z0-9_-]/g, '');
+  if (p.hit) { countHit_(); return json_({ ok: true }); }
+  if (p.stats) return json_(visitStats_());
   if (p.list) {
     return ContentService.createTextOutput(JSON.stringify(listNotes_()))
       .setMimeType(ContentService.MimeType.JSON);
@@ -145,4 +147,28 @@ function testNotes() {
   Logger.log('תיקייה: ' + r.name + ' | בתוך האפליקציה: ' + r.ok + ' | נמצא קובץ: ' + (r.id ? 'כן' : 'לא'));
   CacheService.getScriptCache().remove('notes-list');
   Logger.log('שיחות עם הערות: ' + Object.keys(listNotes_().notes).length);
+}
+
+
+// ---- ספירת כניסות לקישור הצפייה ----
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function countHit_() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  try {
+    var pr = PropertiesService.getScriptProperties();
+    var d = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd');
+    var m = JSON.parse(pr.getProperty('visits') || '{}');
+    m[d] = (m[d] || 0) + 1;
+    var keys = Object.keys(m).sort();
+    var old = Number(pr.getProperty('visitsOld') || 0);
+    while (keys.length > 400) { var k = keys.shift(); old += m[k]; delete m[k]; }
+    pr.setProperty('visitsOld', String(old));
+    pr.setProperty('visits', JSON.stringify(m));
+  } finally { lock.releaseLock(); }
+}
+function visitStats_() {
+  var pr = PropertiesService.getScriptProperties();
+  return { days: JSON.parse(pr.getProperty('visits') || '{}'), old: Number(pr.getProperty('visitsOld') || 0),
+           today: Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd') };
 }

@@ -275,6 +275,12 @@ main{padding:8px max(2.5vw,16px) 48px;max-width:1280px}
   <div><h3>גיבוי ושחזור</h3><p>שמירת עותק של ההתקדמות כקובץ, ליתר ביטחון. אפשר גם לשחזר מקובץ כזה בכל מכשיר.</p></div>
   <div class="bka"><button class="btn sm" id="exp">הורדת גיבוי</button><label class="btn ghost sm">שחזור מקובץ<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn ghost sm" id="inst" hidden>התקנה כאפליקציה</button><button class="btn ghost sm" id="lockBtn">יציאה (נעילה)</button></div>
  </section>
+ <section class="card vs" id="visits">
+  <div><h3>כניסות לקישור הצפייה</h3><p>כמה פעמים נפתח קישור הצפייה. כניסה נספרת פעם אחת לכל פתיחה, והכניסות שלך מהמכשירים שבהם אתה מחובר לא נספרות. הספירה התחילה ב-21.12.2026.</p></div>
+  <div id="vsNums" class="vsn"><span>טוען…</span></div>
+  <div id="vsBars" class="vsb"></div>
+ </section>
+<style>.vs{margin-top:26px;padding:20px 22px;border-top:1px solid var(--border)}.vs h3{font-size:18px}.vs p{margin:4px 0 0;color:var(--muted);font-size:15px;max-width:70ch}.vsn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}.vsn div{border:1px solid var(--border);padding:10px 12px}.vsn b{display:block;font-family:var(--mono);font-size:26px;font-weight:600}.vsn small{color:var(--muted);font-size:12px;font-weight:500}.vsb{display:flex;align-items:flex-end;gap:3px;height:64px;margin-top:14px}.vsb i{flex:1;background:var(--text);min-height:2px;position:relative}.vsb i.z{background:var(--border)}.vsb i.t{background:var(--or)}.view #visits{display:none!important}</style>
 <style>.bk{margin-top:26px;padding:20px 22px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.bk h3{font-size:18px}.bk p{margin:4px 0 0;color:var(--muted);font-size:15px;max-width:60ch}.bka{display:flex;gap:8px;flex-wrap:wrap}</style>
 </main>
 </div>
@@ -696,6 +702,17 @@ try{const s=JSON.parse(localStorage.getItem('ls-stamps')||'null');if(Array.isArr
 ready=!VIEW;mode='local';if(!VIEW)setSave('נשמר במכשיר',true);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 draw();
+// visits of the view-only link: counted in the viewer (not on devices where the owner is signed in), shown to the owner
+if(VIEW&&NOTES_URL){try{let me=false;try{me=!!localStorage.getItem('ls-auth')}catch(e){}if(!me&&!sessionStorage.getItem('ls-hit')){sessionStorage.setItem('ls-hit','1');fetch(NOTES_URL+'?hit=1',{mode:'no-cors',cache:'no-store'}).catch(()=>{})}}catch(e){}}
+async function loadVisits(){if(VIEW||!NOTES_URL||!$('vsNums'))return;try{const j=await (await fetch(NOTES_URL+'?stats=1',{cache:'no-store'})).json();if(!j||!j.days)throw 0;
+  const D=j.days,day=s=>{const d=new Date(s+'T12:00:00Z');return d},iso=d=>d.toISOString().slice(0,10),t=day(j.today);
+  const back=n=>{let s=0;for(let i=0;i<n;i++){const d=new Date(t);d.setUTCDate(d.getUTCDate()-i);s+=D[iso(d)]||0}return s};
+  const tot=Object.values(D).reduce((a,b)=>a+b,0)+(j.old||0);
+  $('vsNums').innerHTML=[['היום',back(1)],['7 ימים',back(7)],['30 ימים',back(30)],['סה״כ',tot]].map(([l,v])=>`<div><b>${v.toLocaleString('he-IL')}</b><small>${l}</small></div>`).join('');
+  const bars=[];let mx=1;const vals=[];for(let i=29;i>=0;i--){const d=new Date(t);d.setUTCDate(d.getUTCDate()-i);const k=iso(d);vals.push([k,D[k]||0]);mx=Math.max(mx,D[k]||0)}
+  $('vsBars').innerHTML=vals.map(([k,v],i)=>`<i class="${v?'':'z'}${i===29?' t':''}" style="height:${Math.max(3,Math.round(v/mx*100))}%" title="${k.split('-').reverse().join('.')}: ${v}"></i>`).join('');
+ }catch(e){$('vsNums').innerHTML='<span>לא הצלחתי לטעון את מספר הכניסות כרגע.</span>'}}
+loadVisits();
 loadNotes(true);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadNotes()});
 $('exp').onclick=()=>{const blob=new Blob([JSON.stringify({app:'likkutei-sichos',v:1,at:new Date().toISOString(),state:state.map(s=>[...s])})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);const d=new Date();a.download=`likkutei-sichos-backup-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('קובץ הגיבוי הורד')};
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!Array.isArray(j.state)||j.state.length<DATA.length)throw 0;const old=state.map(s=>new Set(s));state=j.state.slice(0,DATA.length).map(a=>new Set(a.map(String)));save();draw();toast('ההתקדמות שוחזרה',()=>{state=old;save();draw()})}catch(err){toast('הקובץ לא תקין')}e.target.value=''};
